@@ -123,6 +123,7 @@ export function UnpaidServicesPage() {
         t('unpaid.serviceName'),
         t('unpaid.serviceGroup'),
         t('unpaid.serviceCost'),
+        t('unpaid.refunded'),
         t('unpaid.required'),
         t('unpaid.paid'),
         t('unpaid.difference'),
@@ -139,6 +140,7 @@ export function UnpaidServicesPage() {
           s.name,
           group(s),
           s.cost.toFixed(2),
+          s.refunded ? t('unpaid.refunded') : '',
           v.requiredAmount.toFixed(2),
           v.paidAmount.toFixed(2),
           v.difference.toFixed(2),
@@ -297,6 +299,11 @@ export function UnpaidServicesPage() {
                                     {s.name}
                                   </span>{' '}
                                   {group(s) && <span className="text-grey-600">({group(s)})</span>}
+                                  {s.refunded && (
+                                    <Badge variant="critical" size="sm" className="ms-1.5 align-middle" title={t('unpaid.refundedHint')}>
+                                      {t('unpaid.refunded')}
+                                    </Badge>
+                                  )}
                                 </span>
                                 <span className="text-strong tabular">{money(s.cost)}</span>
                               </li>

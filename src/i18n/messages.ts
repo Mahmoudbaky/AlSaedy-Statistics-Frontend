@@ -144,6 +144,8 @@ const ar = {
     serviceName: 'الخدمة',
     serviceGroup: 'الفئة',
     serviceCost: 'التكلفة',
+    refunded: 'مسترجع',
+    refundedHint: 'سُدِّدت ثم استُرجع مبلغها',
   },
   clinics: {
     internalCount: 'الباطنة',
@@ -336,6 +338,8 @@ const en: Messages = {
     serviceName: 'Service',
     serviceGroup: 'Category',
     serviceCost: 'Cost',
+    refunded: 'Refunded',
+    refundedHint: 'Paid, then refunded',
   },
   clinics: {
     internalCount: 'Internal Medicine',

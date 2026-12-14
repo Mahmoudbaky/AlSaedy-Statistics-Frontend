@@ -98,6 +98,8 @@ export interface UnpaidService {
   cost: number
   groupAr: string | null
   groupEn: string | null
+  /** Was paid, then refunded (Financial f_active 2/3). */
+  refunded: boolean
 }
 
 export interface UnpaidVisit {
