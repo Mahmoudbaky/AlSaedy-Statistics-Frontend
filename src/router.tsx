@@ -1,0 +1,95 @@
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
+import { AppLayout } from '@/components/layout/app-layout'
+import { isDay } from '@/lib/dates'
+import { authService } from '@/services/auth'
+import type { PatientClass } from '@/services/statistics'
+
+/** Report filters live in the URL so a report can be bookmarked or shared. */
+export interface RangeSearch {
+  from?: string
+  to?: string
+}
+
+const rangeSearch = (search: Record<string, unknown>): RangeSearch => ({
+  from: isDay(search.from) ? search.from : undefined,
+  to: isDay(search.to) ? search.to : undefined,
+})
+
+const rootRoute = createRootRoute({ component: Outlet })
+
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
+    redirect: typeof search.redirect === 'string' ? search.redirect : undefined,
+  }),
+  beforeLoad: () => {
+    if (authService.isAuthenticated()) throw redirect({ to: '/' })
+  },
+  component: lazyRouteComponent(() => import('@/pages/login'), 'LoginPage'),
+})
+
+const appRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'app',
+  beforeLoad: ({ location }) => {
+    if (!authService.isAuthenticated()) {
+      throw redirect({ to: '/login', search: { redirect: location.href } })
+    }
+  },
+  component: AppLayout,
+})
+
+const indexRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/',
+  beforeLoad: () => {
+    throw redirect({ to: '/moh' })
+  },
+})
+
+export const mohRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/moh',
+  validateSearch: rangeSearch,
+  component: lazyRouteComponent(() => import('@/pages/moh'), 'MohPage'),
+})
+
+export const doctorsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/doctors',
+  validateSearch: (search: Record<string, unknown>): RangeSearch & { tab?: 'doctors' | 'dental' } => ({
+    ...rangeSearch(search),
+    tab: search.tab === 'dental' ? 'dental' : undefined,
+  }),
+  component: lazyRouteComponent(() => import('@/pages/doctors'), 'DoctorsPage'),
+})
+
+export const unpaidRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/unpaid-services',
+  validateSearch: (search: Record<string, unknown>): RangeSearch & { type?: PatientClass } => ({
+    ...rangeSearch(search),
+    type: search.type === 'cash' || search.type === 'credit' ? search.type : undefined,
+  }),
+  component: lazyRouteComponent(() => import('@/pages/unpaid-services'), 'UnpaidServicesPage'),
+})
+
+const routeTree = rootRoute.addChildren([
+  loginRoute,
+  appRoute.addChildren([indexRoute, mohRoute, doctorsRoute, unpaidRoute]),
+])
+
+export const router = createRouter({
+  routeTree,
+  defaultPreload: 'intent',
+  defaultNotFoundComponent: () => {
+    throw redirect({ to: '/' })
+  },
+})
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router
+  }
+}
