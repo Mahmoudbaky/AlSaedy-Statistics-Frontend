@@ -1,12 +1,13 @@
 import { Link } from '@tanstack/react-router'
-import { Hospital, Languages, LogOut, ReceiptText, Stethoscope } from 'lucide-react'
+import { /* Hospital, */ Languages, LogOut, ReceiptText /* , Stethoscope */ } from 'lucide-react'
 import logoMark from '@/assets/logo-mark.png'
 import { useI18n, type MessageKey } from '@/i18n/i18n'
 import { useLogout } from '@/hooks/use-auth'
 
 export const NAV_ITEMS = [
-  { to: '/moh', label: 'nav.moh', icon: Hospital },
-  { to: '/doctors', label: 'nav.doctors', icon: Stethoscope },
+  // Hidden for now: uncomment these two (and their icons in the import above) to bring them back.
+  // { to: '/moh', label: 'nav.moh', icon: Hospital },
+  // { to: '/doctors', label: 'nav.doctors', icon: Stethoscope },
   { to: '/unpaid-services', label: 'nav.unpaid', icon: ReceiptText },
 ] as const satisfies readonly { to: string; label: MessageKey; icon: unknown }[]
 

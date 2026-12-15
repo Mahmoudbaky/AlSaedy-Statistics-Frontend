@@ -124,9 +124,7 @@ export function UnpaidServicesPage() {
         t('unpaid.serviceGroup'),
         t('unpaid.serviceCost'),
         t('unpaid.refunded'),
-        t('unpaid.required'),
-        t('unpaid.paid'),
-        t('unpaid.difference'),
+        t('unpaid.visitTotal'),
       ],
       visible.flatMap((v) =>
         v.unpaidServices.map((s) => [
@@ -141,16 +139,12 @@ export function UnpaidServicesPage() {
           group(s),
           s.cost.toFixed(2),
           s.refunded ? t('unpaid.refunded') : '',
-          v.requiredAmount.toFixed(2),
-          v.paidAmount.toFixed(2),
-          v.difference.toFixed(2),
+          v.unpaidAmount.toFixed(2),
         ]),
       ),
     )
 
   const loading = query.isPending
-  const pageRequired = sum(rows, (v) => v.requiredAmount)
-  const pagePaid = sum(rows, (v) => v.paidAmount)
 
   return (
     <>
@@ -242,7 +236,7 @@ export function UnpaidServicesPage() {
               <EmptyState message={t('common.noResults')} />
             ) : (
               <>
-                <Table className="min-w-[1080px]">
+                <Table className="min-w-[960px]">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-[4%]">#</TableHead>
@@ -250,10 +244,8 @@ export function UnpaidServicesPage() {
                       <TableHead className="w-[15%]">{t('unpaid.patient')}</TableHead>
                       <TableHead className="w-[13%]">{t('unpaid.doctor')}</TableHead>
                       <TableHead className="w-[12%]">{t('unpaid.phone')}</TableHead>
-                      <TableHead className="w-[25%]">{t('unpaid.unpaidServices')}</TableHead>
-                      <TableHead className="w-[7%] text-end">{t('unpaid.required')}</TableHead>
-                      <TableHead className="w-[7%] text-end">{t('unpaid.paid')}</TableHead>
-                      <TableHead className="w-[7%] text-end">{t('unpaid.difference')}</TableHead>
+                      <TableHead className="w-[35%]">{t('unpaid.unpaidServices')}</TableHead>
+                      <TableHead className="w-[11%] text-end">{t('unpaid.visitTotal')}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody className="[&_td]:align-top [&_th]:align-top">
@@ -310,11 +302,7 @@ export function UnpaidServicesPage() {
                             ))}
                           </ul>
                         </TableCell>
-                        <TableCell className="text-end tabular">{money(v.requiredAmount)}</TableCell>
-                        <TableCell className="text-end tabular">{money(v.paidAmount)}</TableCell>
-                        <TableCell className={cn('text-end font-bold tabular', v.difference > 0 ? 'text-red-600' : 'text-strong')}>
-                          {money(v.difference)}
-                        </TableCell>
+                        <TableCell className="text-end font-bold text-red-600 tabular">{money(v.unpaidAmount)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -323,9 +311,7 @@ export function UnpaidServicesPage() {
                       <TableCell />
                       <TableCell colSpan={4}>{t('unpaid.pageTotal')}</TableCell>
                       <TableCell>{t('unpaid.servicesN', { count: n(sum(rows, (v) => v.unpaidServices.length)) })}</TableCell>
-                      <TableCell className="text-end tabular">{money(pageRequired)}</TableCell>
-                      <TableCell className="text-end tabular">{money(pagePaid)}</TableCell>
-                      <TableCell className="text-end text-red-600 tabular">{money(pageRequired - pagePaid)}</TableCell>
+                      <TableCell className="text-end text-red-600 tabular">{money(sum(rows, (v) => v.unpaidAmount))}</TableCell>
                     </TableRow>
                   </TableFooter>
                 </Table>
