@@ -44,7 +44,7 @@ const indexRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/',
   beforeLoad: () => {
-    throw redirect({ to: '/moh' })
+    throw redirect({ to: '/unpaid-services' })
   },
 })
 
