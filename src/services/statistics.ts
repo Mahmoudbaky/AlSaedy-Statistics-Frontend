@@ -133,6 +133,9 @@ export interface ServiceVisit extends VisitInfo {
   })[]
 }
 
+/** Identifies a visit's doctor; empty when the visit has none. */
+export const doctorKey = (v: ServiceVisit) => v.doctorAname?.trim() || v.doctorEname?.trim() || ''
+
 export const fromUnpaid = (visits: UnpaidVisitResponse[]): ServiceVisit[] =>
   visits.map(({ unpaidAmount, unpaidServices, ...visit }) => ({
     ...visit,
