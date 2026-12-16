@@ -65,19 +65,28 @@ export const doctorsRoute = createRoute({
   component: lazyRouteComponent(() => import('@/pages/doctors'), 'DoctorsPage'),
 })
 
+const serviceSearch = (search: Record<string, unknown>): RangeSearch & { type?: PatientClass } => ({
+  ...rangeSearch(search),
+  type: search.type === 'cash' || search.type === 'credit' ? search.type : undefined,
+})
+
 export const unpaidRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/unpaid-services',
-  validateSearch: (search: Record<string, unknown>): RangeSearch & { type?: PatientClass } => ({
-    ...rangeSearch(search),
-    type: search.type === 'cash' || search.type === 'credit' ? search.type : undefined,
-  }),
+  validateSearch: serviceSearch,
   component: lazyRouteComponent(() => import('@/pages/unpaid-services'), 'UnpaidServicesPage'),
+})
+
+export const paidRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/paid-services',
+  validateSearch: serviceSearch,
+  component: lazyRouteComponent(() => import('@/pages/paid-services'), 'PaidServicesPage'),
 })
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([indexRoute, mohRoute, doctorsRoute, unpaidRoute]),
+  appRoute.addChildren([indexRoute, mohRoute, doctorsRoute, unpaidRoute, paidRoute]),
 ])
 
 export const router = createRouter({

@@ -1,10 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
+  fromPaid,
+  fromUnpaid,
   statisticsService,
   toClinicCounts,
   toDoctorStats,
   type DateRange,
-  type PatientClass,
+  type ServiceFilters,
 } from '@/services/statistics'
 
 const common = { retry: 1, refetchOnWindowFocus: false, placeholderData: keepPreviousData } as const
@@ -25,9 +27,18 @@ export const useDoctorStatistics = (range: DateRange, dental: boolean) =>
     ...common,
   })
 
-export const useUnpaidServices = (range: DateRange & { patientClass: PatientClass }) =>
+export const useUnpaidServices = (filters: ServiceFilters) =>
   useQuery({
-    queryKey: ['statistics', 'unpaid-services', range],
-    queryFn: () => statisticsService.unpaidServices(range),
+    queryKey: ['statistics', 'unpaid-services', filters],
+    queryFn: () => statisticsService.unpaidServices(filters),
+    select: fromUnpaid,
+    ...common,
+  })
+
+export const usePaidServices = (filters: ServiceFilters) =>
+  useQuery({
+    queryKey: ['statistics', 'paid-services', filters],
+    queryFn: () => statisticsService.paidServices(filters),
+    select: fromPaid,
     ...common,
   })

@@ -88,21 +88,12 @@ export const toDoctorStats = (items: DoctorStatisticsResponseItem[]): DoctorStat
     .filter((d) => d.total > 0)
     .sort((a, b) => b.total - a.total)
 
-// ---------- Unpaid services ----------
+// ---------- Unpaid / paid services ----------
 
 export type PatientClass = 'all' | 'cash' | 'credit'
+export type ServiceFilters = DateRange & { patientClass: PatientClass }
 
-export interface UnpaidService {
-  code: string
-  name: string | null
-  cost: number
-  groupAr: string | null
-  groupEn: string | null
-  /** Was paid, then refunded (Financial f_active 2/3). */
-  refunded: boolean
-}
-
-export interface UnpaidVisit {
+interface VisitInfo {
   visitNo: number
   visitDate: string
   fileNo: number
@@ -112,12 +103,45 @@ export interface UnpaidVisit {
   phone: string | null
   doctorAname: string | null
   doctorEname: string | null
-  requiredAmount: number
-  paidAmount: number
-  difference: number
-  unpaidAmount: number
-  unpaidServices: UnpaidService[]
 }
+
+interface ServiceInfo {
+  code: string
+  cost: number
+  groupAr: string | null
+  groupEn: string | null
+}
+
+export interface UnpaidVisitResponse extends VisitInfo {
+  unpaidAmount: number
+  unpaidServices: (ServiceInfo & { name: string | null; refunded: boolean })[]
+}
+
+export interface PaidVisitResponse extends VisitInfo {
+  paidAmount: number
+  paidServices: (ServiceInfo & { nameAr: string | null; nameEn: string | null })[]
+}
+
+/** One row of the unpaid or the paid report. */
+export interface ServiceVisit extends VisitInfo {
+  total: number
+  services: (ServiceInfo & {
+    nameAr: string | null
+    nameEn: string | null
+    /** Was paid, then refunded (Financial f_active 2/3). Unpaid report only. */
+    refunded?: boolean
+  })[]
+}
+
+export const fromUnpaid = (visits: UnpaidVisitResponse[]): ServiceVisit[] =>
+  visits.map(({ unpaidAmount, unpaidServices, ...visit }) => ({
+    ...visit,
+    total: unpaidAmount,
+    services: unpaidServices.map(({ name, ...s }) => ({ ...s, nameAr: name, nameEn: name })),
+  }))
+
+export const fromPaid = (visits: PaidVisitResponse[]): ServiceVisit[] =>
+  visits.map(({ paidAmount, paidServices, ...visit }) => ({ ...visit, total: paidAmount, services: paidServices }))
 
 export const statisticsService = {
   moh: (range: DateRange) =>
@@ -134,11 +158,19 @@ export const statisticsService = {
       'Failed to fetch doctor statistics',
     ),
 
-  unpaidServices: (range: DateRange & { patientClass: PatientClass }) =>
-    unwrap<UnpaidVisit[]>(
+  unpaidServices: (filters: ServiceFilters) =>
+    unwrap<UnpaidVisitResponse[]>(
       apiClient.get(API_ENDPOINTS.STATISTICS.UNPAID_SERVICES, {
-        params: { ...rangeParams(range), patientClass: range.patientClass },
+        params: { ...rangeParams(filters), patientClass: filters.patientClass },
       }),
       'Failed to fetch unpaid services',
+    ),
+
+  paidServices: (filters: ServiceFilters) =>
+    unwrap<PaidVisitResponse[]>(
+      apiClient.get(API_ENDPOINTS.STATISTICS.PAID_SERVICES, {
+        params: { ...rangeParams(filters), patientClass: filters.patientClass },
+      }),
+      'Failed to fetch paid services',
     ),
 }
