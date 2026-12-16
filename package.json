@@ -7,7 +7,15 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "start": "node server.js",
+    "deploy": "npm run build && pm2 restart ecosystem.config.cjs",
+    "pm2:start": "pm2 start ecosystem.config.cjs",
+    "pm2:stop": "pm2 stop ecosystem.config.cjs",
+    "pm2:restart": "pm2 restart ecosystem.config.cjs",
+    "pm2:delete": "pm2 delete ecosystem.config.cjs",
+    "pm2:logs": "pm2 logs ecosystem.config.cjs",
+    "pm2:status": "pm2 status ecosystem.config.cjs"
   },
   "dependencies": {
     "@fontsource-variable/cairo": "^5.3.1",
@@ -19,6 +27,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
+    "express": "^4.22.3",
     "lucide-react": "^1.91.0",
     "next-themes": "^0.4.6",
     "radix-ui": "^1.8.4",
