@@ -1,11 +1,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import {
+  fromDepartment,
   fromPaid,
   fromUnpaid,
   statisticsService,
   toClinicCounts,
   toDoctorStats,
   type DateRange,
+  type Department,
   type ServiceFilters,
 } from '@/services/statistics'
 
@@ -40,5 +42,13 @@ export const usePaidServices = (filters: ServiceFilters) =>
     queryKey: ['statistics', 'paid-services', filters],
     queryFn: () => statisticsService.paidServices(filters),
     select: fromPaid,
+    ...common,
+  })
+
+export const useDepartmentServices = (filters: ServiceFilters, department: Department) =>
+  useQuery({
+    queryKey: ['statistics', department, filters],
+    queryFn: () => statisticsService.departmentServices(filters, department),
+    select: fromDepartment,
     ...common,
   })

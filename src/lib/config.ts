@@ -19,6 +19,7 @@ export const API_ENDPOINTS = {
     DENTAL_DOCTORS: '/statistics/dental-doctors',
     UNPAID_SERVICES: '/statistics/unpaid-services',
     PAID_SERVICES: '/statistics/paid-services',
+    DEPARTMENT_SERVICES: '/statistics/department-services',
   },
 } as const
 

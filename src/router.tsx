@@ -84,9 +84,23 @@ export const paidRoute = createRoute({
   component: lazyRouteComponent(() => import('@/pages/paid-services'), 'PaidServicesPage'),
 })
 
+export const labRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/lab',
+  validateSearch: serviceSearch,
+  component: lazyRouteComponent(() => import('@/pages/lab'), 'LabPage'),
+})
+
+export const radiologyRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/radiology',
+  validateSearch: serviceSearch,
+  component: lazyRouteComponent(() => import('@/pages/radiology'), 'RadiologyPage'),
+})
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([indexRoute, mohRoute, doctorsRoute, unpaidRoute, paidRoute]),
+  appRoute.addChildren([indexRoute, mohRoute, doctorsRoute, unpaidRoute, paidRoute, labRoute, radiologyRoute]),
 ])
 
 export const router = createRouter({

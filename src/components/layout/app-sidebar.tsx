@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { BadgeCheck, /* Hospital, */ Languages, LogOut, ReceiptText /* , Stethoscope */ } from 'lucide-react'
+import { BadgeCheck, FlaskConical, /* Hospital, */ Languages, LogOut, ReceiptText, ScanLine /* , Stethoscope */ } from 'lucide-react'
 import logoMark from '@/assets/logo-mark.png'
 import { useI18n, type MessageKey } from '@/i18n/i18n'
 import { useLogout } from '@/hooks/use-auth'
@@ -10,6 +10,8 @@ export const NAV_ITEMS = [
   // { to: '/doctors', label: 'nav.doctors', icon: Stethoscope },
   { to: '/unpaid-services', label: 'nav.unpaid', icon: ReceiptText },
   { to: '/paid-services', label: 'nav.paid', icon: BadgeCheck },
+  { to: '/lab', label: 'nav.lab', icon: FlaskConical },
+  { to: '/radiology', label: 'nav.radiology', icon: ScanLine },
 ] as const satisfies readonly { to: string; label: MessageKey; icon: unknown }[]
 
 const itemClass =

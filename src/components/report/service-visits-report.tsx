@@ -15,6 +15,7 @@ import { downloadCsv } from "@/lib/export";
 import { useI18n } from "@/i18n/i18n";
 import {
   doctorKey,
+  type Department,
   type PatientClass,
   type ServiceFilters,
   type ServiceVisit,
@@ -57,6 +58,49 @@ const ALL_DOCTORS = "__all__";
 /** Claims.M_Class 3 = credit companies; 1 cash and 2 discount bodies are both paid in cash. */
 const isCredit = (v: ServiceVisit) => v.patientClass === 3;
 
+type PaymentStatus = "all" | "paid" | "unpaid";
+
+function SegmentedSwitch<T extends string>({
+  label,
+  value,
+  items,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  items: { value: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className="flex h-10 gap-1 rounded-md bg-grey-100 p-1"
+    >
+      {items.map((item) => {
+        const on = item.value === value;
+        return (
+          <button
+            key={item.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(item.value)}
+            className={cn(
+              "flex-1 rounded-sm px-3.5 text-sm whitespace-nowrap transition-colors",
+              on
+                ? "bg-card font-semibold text-strong shadow-sm"
+                : "text-grey-500 hover:text-strong",
+            )}
+          >
+            {item.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function PatientClassSwitch({
   value,
   onChange,
@@ -65,54 +109,33 @@ function PatientClassSwitch({
   onChange: (v: PatientClass) => void;
 }) {
   const { t } = useI18n();
-  const items: { value: PatientClass; label: string }[] = [
-    { value: "all", label: t("unpaid.classAll") },
-    { value: "cash", label: t("unpaid.classCash") },
-    { value: "credit", label: t("unpaid.classCredit") },
-  ];
   return (
     <div className="flex min-w-0 flex-[1_1_260px] flex-col gap-1.5">
-      <span id="classLabel" className="text-sm font-semibold text-strong">
+      <span className="text-sm font-semibold text-strong">
         {t("unpaid.patientClass")}
       </span>
-      <div
-        role="radiogroup"
-        aria-labelledby="classLabel"
-        className="flex h-10 gap-1 rounded-md bg-grey-100 p-1"
-      >
-        {items.map((item) => {
-          const on = item.value === value;
-          return (
-            <button
-              key={item.value}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => onChange(item.value)}
-              className={cn(
-                "flex-1 rounded-sm px-3.5 text-sm whitespace-nowrap transition-colors",
-                on
-                  ? "bg-card font-semibold text-strong shadow-sm"
-                  : "text-grey-500 hover:text-strong",
-              )}
-            >
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
+      <SegmentedSwitch
+        label={t("unpaid.patientClass")}
+        value={value}
+        onChange={onChange}
+        items={[
+          { value: "all", label: t("unpaid.classAll") },
+          { value: "cash", label: t("unpaid.classCash") },
+          { value: "credit", label: t("unpaid.classCredit") },
+        ]}
+      />
     </div>
   );
 }
 
 interface ServiceVisitsReportProps {
-  kind: "unpaid" | "paid";
+  kind: "unpaid" | "paid" | Department;
   filters: ServiceFilters;
   query: UseQueryResult<ServiceVisit[]>;
   onFiltersChange: (filters: ServiceFilters) => void;
 }
 
-/** Visits with their services and a per-visit total. Used by the unpaid and the paid services pages. */
+/** Visits with their services and a per-visit total. Used by the unpaid, paid, lab and radiology pages. */
 export function ServiceVisitsReport({
   kind,
   filters,
@@ -121,6 +144,8 @@ export function ServiceVisitsReport({
 }: ServiceVisitsReportProps) {
   const { t, tx, lang, locale } = useI18n();
   const unpaid = kind === "unpaid";
+  // Lab and radiology list paid and unpaid services together, each marked with its status.
+  const isDepartment = kind === "lab" || kind === "radiology";
   const amountClass = unpaid ? "text-red-600" : "text-strong";
   const [classDraft, setClassDraft] = useState<PatientClass>(
     filters.patientClass,
@@ -128,6 +153,7 @@ export function ServiceVisitsReport({
 
   const [filter, setFilter] = useState("");
   const [doctorFilter, setDoctorFilter] = useState(ALL_DOCTORS);
+  const [status, setStatus] = useState<PaymentStatus>("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -163,7 +189,8 @@ export function ServiceVisitsReport({
       : visits.filter((v) => doctorKey(v) === selectedDoctor);
 
   const term = filter.trim().toLowerCase();
-  const visible = term
+  // The stat cards describe these visits; the payment status only narrows the table and export.
+  const matching = term
     ? byDoctor.filter(
         (v) =>
           (v.patientName ?? "").toLowerCase().includes(term) ||
@@ -172,6 +199,15 @@ export function ServiceVisitsReport({
           (v.phone ?? "").includes(term),
       )
     : byDoctor;
+  const visible =
+    status === "all"
+      ? matching
+      : matching.flatMap((v) => {
+          const services = v.services.filter(
+            (s) => s.paid === (status === "paid"),
+          );
+          return services.length ? [{ ...v, services }] : [];
+        });
 
   const pages = Math.max(1, Math.ceil(visible.length / pageSize));
   const currentPage = Math.min(page, pages);
@@ -189,6 +225,10 @@ export function ServiceVisitsReport({
     (v) => v.total,
   );
   const creditTotal = grandTotal - cashTotal;
+  const countOf = (v: ServiceVisit, paid: boolean) =>
+    v.services.filter((s) => s.paid === paid).length;
+  const amountOf = (v: ServiceVisit, paid: boolean) =>
+    v.services.reduce((s, x) => (x.paid === paid ? s + x.cost : s), 0);
 
   const n = (v: number) => formatInt(v, locale);
   const money = (v: number) => formatMoney(v, locale);
@@ -203,7 +243,7 @@ export function ServiceVisitsReport({
 
   const exportCsv = () =>
     downloadCsv(
-      `${kind}-services_${filters.fromDate}_${filters.toDate}_${filters.patientClass}`,
+      `${kind}-services_${filters.fromDate}_${filters.toDate}_${filters.patientClass}${status === "all" ? "" : `_${status}`}`,
       [
         t("unpaid.visit"),
         t("unpaid.visitDate"),
@@ -215,8 +255,8 @@ export function ServiceVisitsReport({
         t("unpaid.serviceName"),
         t("unpaid.serviceGroup"),
         t("unpaid.serviceCost"),
-        ...(unpaid ? [t("unpaid.refunded")] : []),
-        t(`${kind}.visitTotal`),
+        ...(unpaid || isDepartment ? [t("unpaid.refunded")] : []),
+        isDepartment ? t("department.status") : t(`${kind}.visitTotal`),
       ],
       visible.flatMap((v) =>
         v.services.map((s) => [
@@ -230,8 +270,12 @@ export function ServiceVisitsReport({
           serviceName(s),
           group(s),
           s.cost.toFixed(2),
-          ...(unpaid ? [s.refunded ? t("unpaid.refunded") : ""] : []),
-          v.total.toFixed(2),
+          ...(unpaid || isDepartment
+            ? [s.refunded ? t("unpaid.refunded") : ""]
+            : []),
+          isDepartment
+            ? t(s.paid ? "department.paid" : "department.unpaid")
+            : v.total.toFixed(2),
         ]),
       ),
     );
@@ -285,38 +329,75 @@ export function ServiceVisitsReport({
       ) : (
         <>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-            <StatCard
-              icon={unpaid ? PhoneCall : CalendarCheck}
-              label={t(`${kind}.visitsCount`)}
-              value={n(visible.length)}
-              caption={t(`${kind}.visitsCaption`)}
-              loading={loading}
-            />
-            <StatCard
-              icon={unpaid ? ClipboardX : ClipboardCheck}
-              label={t(`${kind}.servicesCount`)}
-              value={n(servicesCount)}
-              caption={t(`${kind}.servicesCaption`)}
-              loading={loading}
-            />
-            <StatCard
-              inverse
-              icon={Wallet}
-              label={t(`${kind}.servicesTotal`)}
-              value={
-                <>
-                  {money(grandTotal)}{" "}
-                  <span className="font-sans text-base font-semibold text-navy-300">
-                    {t("common.currency")}
-                  </span>
-                </>
-              }
-              caption={t("unpaid.unpaidSplit", {
-                cash: money(cashTotal),
-                credit: money(creditTotal),
-              })}
-              loading={loading}
-            />
+            {isDepartment ? (
+              <>
+                <StatCard
+                  icon={CalendarCheck}
+                  label={t(`${kind}.visitsCount`)}
+                  value={n(matching.length)}
+                  caption={t("department.visitsCaption", {
+                    count: n(
+                      matching.filter((v) => countOf(v, false) > 0).length,
+                    ),
+                  })}
+                  loading={loading}
+                />
+                {[true, false].map((paid) => (
+                  <StatCard
+                    key={String(paid)}
+                    icon={paid ? ClipboardCheck : ClipboardX}
+                    label={t(paid ? "paid.servicesTotal" : "unpaid.servicesTotal")}
+                    value={
+                      <>
+                        {money(sum(matching, (v) => amountOf(v, paid)))}{" "}
+                        <span className="font-sans text-base font-semibold text-grey-600">
+                          {t("common.currency")}
+                        </span>
+                      </>
+                    }
+                    caption={t("unpaid.servicesN", {
+                      count: n(sum(matching, (v) => countOf(v, paid))),
+                    })}
+                    loading={loading}
+                  />
+                ))}
+              </>
+            ) : (
+              <>
+                <StatCard
+                  icon={unpaid ? PhoneCall : CalendarCheck}
+                  label={t(`${kind}.visitsCount`)}
+                  value={n(visible.length)}
+                  caption={t(`${kind}.visitsCaption`)}
+                  loading={loading}
+                />
+                <StatCard
+                  icon={unpaid ? ClipboardX : ClipboardCheck}
+                  label={t(`${kind}.servicesCount`)}
+                  value={n(servicesCount)}
+                  caption={t(`${kind}.servicesCaption`)}
+                  loading={loading}
+                />
+                <StatCard
+                  inverse
+                  icon={Wallet}
+                  label={t(`${kind}.servicesTotal`)}
+                  value={
+                    <>
+                      {money(grandTotal)}{" "}
+                      <span className="font-sans text-base font-semibold text-navy-300">
+                        {t("common.currency")}
+                      </span>
+                    </>
+                  }
+                  caption={t("unpaid.unpaidSplit", {
+                    cash: money(cashTotal),
+                    credit: money(creditTotal),
+                  })}
+                  loading={loading}
+                />
+              </>
+            )}
           </div>
 
           {unpaid && <TopUnpaidDoctors visits={visits} />}
@@ -333,7 +414,22 @@ export function ServiceVisitsReport({
                     </Badge>
                   )}
                 </div>
-                <div className="flex flex-[0_1_640px] flex-wrap items-center justify-end gap-3">
+                <div className="flex flex-[0_1_720px] flex-wrap items-center justify-end gap-3">
+                  {isDepartment && (
+                    <SegmentedSwitch
+                      label={t("department.status")}
+                      value={status}
+                      onChange={(value) => {
+                        setStatus(value);
+                        setPage(1);
+                      }}
+                      items={[
+                        { value: "all", label: t("department.all") },
+                        { value: "paid", label: t("department.paid") },
+                        { value: "unpaid", label: t("department.unpaid") },
+                      ]}
+                    />
+                  )}
                   <Select
                     value={selectedDoctor}
                     onValueChange={(value) => {
@@ -402,9 +498,20 @@ export function ServiceVisitsReport({
                       <TableHead className="w-[35%]">
                         {t(`${kind}.services`)}
                       </TableHead>
-                      <TableHead className="w-[11%] text-end">
-                        {t(`${kind}.visitTotal`)}
-                      </TableHead>
+                      {isDepartment ? (
+                        <>
+                          <TableHead className="w-[8%] text-end">
+                            {t("department.paidTotal")}
+                          </TableHead>
+                          <TableHead className="w-[8%] text-end">
+                            {t("department.unpaidTotal")}
+                          </TableHead>
+                        </>
+                      ) : (
+                        <TableHead className="w-[11%] text-end">
+                          {t(`${kind}.visitTotal`)}
+                        </TableHead>
+                      )}
                     </TableRow>
                   </TableHeader>
                   <TableBody className="[&_td]:align-top [&_th]:align-top">
@@ -465,10 +572,23 @@ export function ServiceVisitsReport({
                                   <span dir="auto" className="text-strong">
                                     {serviceName(s)}
                                   </span>{" "}
-                                  {group(s) && (
+                                  {!isDepartment && group(s) && (
                                     <span className="text-grey-600">
                                       ({group(s)})
                                     </span>
+                                  )}
+                                  {isDepartment && (
+                                    <Badge
+                                      variant={s.paid ? "success" : "warning"}
+                                      size="sm"
+                                      className="ms-1.5 align-middle"
+                                    >
+                                      {t(
+                                        s.paid
+                                          ? "department.paid"
+                                          : "department.unpaid",
+                                      )}
+                                    </Badge>
                                   )}
                                   {s.refunded && (
                                     <Badge
@@ -488,14 +608,35 @@ export function ServiceVisitsReport({
                             ))}
                           </ul>
                         </TableCell>
-                        <TableCell
-                          className={cn(
-                            "text-end font-bold tabular",
-                            amountClass,
-                          )}
-                        >
-                          {money(v.total)}
-                        </TableCell>
+                        {isDepartment ? (
+                          [true, false].map((paid) => {
+                            const any = countOf(v, paid) > 0;
+                            return (
+                              <TableCell
+                                key={String(paid)}
+                                className={cn(
+                                  "text-end font-bold tabular",
+                                  !any
+                                    ? "text-grey-400"
+                                    : paid
+                                      ? "text-strong"
+                                      : "text-red-600",
+                                )}
+                              >
+                                {any ? money(amountOf(v, paid)) : "—"}
+                              </TableCell>
+                            );
+                          })
+                        ) : (
+                          <TableCell
+                            className={cn(
+                              "text-end font-bold tabular",
+                              amountClass,
+                            )}
+                          >
+                            {money(v.total)}
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))}
                   </TableBody>
@@ -508,11 +649,25 @@ export function ServiceVisitsReport({
                           count: n(sum(rows, (v) => v.services.length)),
                         })}
                       </TableCell>
-                      <TableCell
-                        className={cn("text-end tabular", amountClass)}
-                      >
-                        {money(sum(rows, (v) => v.total))}
-                      </TableCell>
+                      {isDepartment ? (
+                        [true, false].map((paid) => (
+                          <TableCell
+                            key={String(paid)}
+                            className={cn(
+                              "text-end tabular",
+                              paid ? "text-strong" : "text-red-600",
+                            )}
+                          >
+                            {money(sum(rows, (v) => amountOf(v, paid)))}
+                          </TableCell>
+                        ))
+                      ) : (
+                        <TableCell
+                          className={cn("text-end tabular", amountClass)}
+                        >
+                          {money(sum(rows, (v) => v.total))}
+                        </TableCell>
+                      )}
                     </TableRow>
                   </TableFooter>
                 </Table>

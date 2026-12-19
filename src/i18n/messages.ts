@@ -16,6 +16,8 @@ const ar = {
     doctors: 'إحصائيات الأطباء',
     unpaid: 'الخدمات غير المسددة',
     paid: 'الخدمات المسددة',
+    lab: 'المختبر',
+    radiology: 'الأشعة',
   },
   auth: {
     title: 'تسجيل الدخول',
@@ -162,6 +164,27 @@ const ar = {
     services: 'الخدمات المسددة',
     visitTotal: 'إجمالي المسدد',
   },
+  lab: {
+    title: 'خدمات المختبر',
+    description: 'تحاليل المختبر لكل زيارة خلال الفترة، المسددة وغير المسددة.',
+    visitsCount: 'زيارات بها تحاليل',
+    services: 'التحاليل',
+  },
+  radiology: {
+    title: 'خدمات الأشعة',
+    description: 'الأشعة والموجات الصوتية لكل زيارة خلال الفترة، المسددة وغير المسددة. لا تشمل تخطيط القلب.',
+    visitsCount: 'زيارات بها أشعة',
+    services: 'الأشعة',
+  },
+  department: {
+    visitsCaption: 'منها {count} بها خدمات غير مسددة',
+    status: 'حالة السداد',
+    all: 'الكل',
+    paid: 'مسدد',
+    unpaid: 'غير مسدد',
+    paidTotal: 'المسدد',
+    unpaidTotal: 'غير المسدد',
+  },
   clinics: {
     internalCount: 'الباطنة',
     dentalCount: 'الأسنان',
@@ -225,6 +248,8 @@ const en: Messages = {
     doctors: 'Doctor statistics',
     unpaid: 'Unpaid services',
     paid: 'Paid services',
+    lab: 'Laboratory',
+    radiology: 'Radiology',
   },
   auth: {
     title: 'Log in',
@@ -370,6 +395,27 @@ const en: Messages = {
     servicesTotal: 'Paid services value',
     services: 'Paid services',
     visitTotal: 'Paid total',
+  },
+  lab: {
+    title: 'Laboratory services',
+    description: 'Lab tests on each visit in the selected period, paid and unpaid.',
+    visitsCount: 'Visits with lab tests',
+    services: 'Lab tests',
+  },
+  radiology: {
+    title: 'Radiology services',
+    description: 'X-ray, CT and ultrasound on each visit in the selected period, paid and unpaid. ECG is not included.',
+    visitsCount: 'Visits with radiology',
+    services: 'Radiology services',
+  },
+  department: {
+    visitsCaption: '{count} with unpaid services',
+    status: 'Payment status',
+    all: 'All',
+    paid: 'Paid',
+    unpaid: 'Unpaid',
+    paidTotal: 'Paid',
+    unpaidTotal: 'Unpaid',
   },
   clinics: {
     internalCount: 'Internal Medicine',
