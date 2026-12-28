@@ -161,6 +161,74 @@ export const fromDepartment = (visits: DepartmentVisitResponse[]): ServiceVisit[
     ],
   }))
 
+// ---------- Pharmacy (Makkah) ----------
+
+/** invoice = up to `toInvoice`, now = latest invoice, day = midnight of the first invoice's day */
+export type InvoiceEndMode = 'invoice' | 'now' | 'day'
+
+export interface InvoiceRange {
+  fromInvoice: number
+  endMode: InvoiceEndMode
+  toInvoice?: number
+}
+
+export interface InvoicePage {
+  page: number
+  pageSize: number
+  search: string
+}
+
+interface ResolvedInvoiceRange {
+  from: { invoiceNo: number; date: string }
+  to: { invoiceNo: number; date: string }
+}
+
+interface PharmacyAmounts {
+  quantity: number
+  total: number
+  discount: number
+  vat: number
+}
+
+export interface PharmacyItem extends PharmacyAmounts {
+  code: number
+  name: string | null
+  unit: string | null
+  classAr: string | null
+  classEn: string | null
+  company: string | null
+  invoices: number
+  minPrice: number
+  maxPrice: number
+  net: number
+}
+
+export interface PharmacyInvoice extends PharmacyAmounts {
+  invoiceNo: number
+  date: string
+  /** Drug_Invo.Inv_Type: 1 cash, 2 credit (insurance) */
+  type: number | null
+  fileNo: number | null
+  patientName: string | null
+  userAr: string | null
+  userEn: string | null
+  paid: number
+  companyShare: number
+  items: (PharmacyAmounts & { code: number; name: string | null; price: number; net: number })[]
+}
+
+export interface PharmacyItemsResponse {
+  range: ResolvedInvoiceRange
+  totals: { invoices: number; items: number; quantity: number; net: number }
+  items: PharmacyItem[]
+}
+
+export interface PharmacyInvoicesResponse {
+  range: ResolvedInvoiceRange
+  total: number
+  invoices: PharmacyInvoice[]
+}
+
 export const statisticsService = {
   moh: (range: DateRange) =>
     unwrap<MohStatisticsResponse>(
@@ -198,5 +266,19 @@ export const statisticsService = {
         params: { ...rangeParams(filters), patientClass: filters.patientClass, department },
       }),
       'Failed to fetch department services',
+    ),
+
+  pharmacyItems: (range: InvoiceRange) =>
+    unwrap<PharmacyItemsResponse>(
+      apiClient.get(API_ENDPOINTS.STATISTICS.PHARMACY_ITEMS, { params: range }),
+      'Failed to fetch pharmacy items',
+    ),
+
+  pharmacyInvoices: (range: InvoiceRange, { search, ...page }: InvoicePage) =>
+    unwrap<PharmacyInvoicesResponse>(
+      apiClient.get(API_ENDPOINTS.STATISTICS.PHARMACY_INVOICES, {
+        params: { ...range, ...page, search: search || undefined },
+      }),
+      'Failed to fetch pharmacy invoices',
     ),
 }

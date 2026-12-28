@@ -1,7 +1,7 @@
 # Al Saedy Statistics (إحصائيات الصاعدي)
 
 Standalone statistics app for Al-Saedy Polyclinic, built from the "Al Saedy Statistics" design.
-Reports: Ministry of Health statistics, doctor statistics, unpaid services, paid services, laboratory, radiology.
+Reports: Ministry of Health statistics, doctor statistics, unpaid services, paid services, laboratory, radiology, pharmacy sales.
 
 Stack: React 19, Vite 8, Tailwind CSS 4, shadcn/ui (radix, RTL), TanStack Router + Query, axios, react-hook-form + zod.
 

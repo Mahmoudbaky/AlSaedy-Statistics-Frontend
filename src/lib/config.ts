@@ -20,6 +20,8 @@ export const API_ENDPOINTS = {
     UNPAID_SERVICES: '/statistics/unpaid-services',
     PAID_SERVICES: '/statistics/paid-services',
     DEPARTMENT_SERVICES: '/statistics/department-services',
+    PHARMACY_ITEMS: '/statistics/pharmacy/items',
+    PHARMACY_INVOICES: '/statistics/pharmacy/invoices',
   },
 } as const
 

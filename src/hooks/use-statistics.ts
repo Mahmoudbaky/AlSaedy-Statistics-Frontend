@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query'
 import {
   fromDepartment,
   fromPaid,
@@ -8,6 +8,8 @@ import {
   toDoctorStats,
   type DateRange,
   type Department,
+  type InvoicePage,
+  type InvoiceRange,
   type ServiceFilters,
 } from '@/services/statistics'
 
@@ -50,5 +52,19 @@ export const useDepartmentServices = (filters: ServiceFilters, department: Depar
     queryKey: ['statistics', department, filters],
     queryFn: () => statisticsService.departmentServices(filters, department),
     select: fromDepartment,
+    ...common,
+  })
+
+export const usePharmacyItems = (range: InvoiceRange | null) =>
+  useQuery({
+    queryKey: ['statistics', 'pharmacy', 'items', range],
+    queryFn: range ? () => statisticsService.pharmacyItems(range) : skipToken,
+    ...common,
+  })
+
+export const usePharmacyInvoices = (range: InvoiceRange, page: InvoicePage) =>
+  useQuery({
+    queryKey: ['statistics', 'pharmacy', 'invoices', range, page],
+    queryFn: () => statisticsService.pharmacyInvoices(range, page),
     ...common,
   })

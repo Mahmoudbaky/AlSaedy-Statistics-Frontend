@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from '@tanstack/react-router'
 import { AppLayout } from '@/components/layout/app-layout'
 import { isDay } from '@/lib/dates'
+import { parseInvoiceNo } from '@/lib/format'
 import { authService } from '@/services/auth'
 import type { PatientClass } from '@/services/statistics'
 
@@ -98,9 +99,28 @@ export const radiologyRoute = createRoute({
   component: lazyRouteComponent(() => import('@/pages/radiology'), 'RadiologyPage'),
 })
 
+export interface PharmacySearch {
+  from?: number
+  to?: number
+  end?: 'now' | 'day'
+  view?: 'invoices'
+}
+
+export const pharmacyRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/pharmacy',
+  validateSearch: (search: Record<string, unknown>): PharmacySearch => ({
+    from: parseInvoiceNo(search.from),
+    to: parseInvoiceNo(search.to),
+    end: search.end === 'now' || search.end === 'day' ? search.end : undefined,
+    view: search.view === 'invoices' ? 'invoices' : undefined,
+  }),
+  component: lazyRouteComponent(() => import('@/pages/pharmacy'), 'PharmacyPage'),
+})
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  appRoute.addChildren([indexRoute, mohRoute, doctorsRoute, unpaidRoute, paidRoute, labRoute, radiologyRoute]),
+  appRoute.addChildren([indexRoute, mohRoute, doctorsRoute, unpaidRoute, paidRoute, labRoute, radiologyRoute, pharmacyRoute]),
 ])
 
 export const router = createRouter({

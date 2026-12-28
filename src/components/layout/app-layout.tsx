@@ -17,6 +17,7 @@ const QUERY_KEY_BY_PATH: Record<string, string[]> = {
   '/paid-services': ['paid-services'],
   '/lab': ['lab'],
   '/radiology': ['radiology'],
+  '/pharmacy': ['pharmacy'],
 }
 
 /** Time the current page's data last came back from the API. */

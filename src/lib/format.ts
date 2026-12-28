@@ -21,3 +21,13 @@ export const formatPhone = (phone: string) => {
   const p = phone.trim()
   return /^05\d{8}$/.test(p) ? `${p.slice(0, 4)} ${p.slice(4, 7)} ${p.slice(7)}` : p
 }
+
+/** `2026-12-14T09:11:58Z` → `09:11` (wall-clock time, see `visitDay`). */
+export const visitTime = (iso: string) => iso.slice(11, 16)
+
+/** Reads an invoice number typed with Latin or Arabic digits; undefined when it is not a valid one. */
+export const parseInvoiceNo = (value: unknown) => {
+  const s = String(value ?? '').replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+  const n = /^\d{1,10}$/.test(s) ? Number(s) : 0
+  return n > 0 && n <= 2147483647 ? n : undefined
+}
